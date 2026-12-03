@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools==70.0.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "yubi-challenge-illiquid-valuation"
+version = "0.1.0"
+description = "Problem 2: Illiquid Asset Valuation & Uncertainty Calibration (Yubi Engineering Campus Challenge)"
+readme = "README.md"
+requires-python = ">=3.11,<3.12"
+dependencies = [
+    "numpy==1.26.4",
+    "pandas==2.2.2",
+    "scikit-learn==1.5.1",
+    "pytest==8.3.2",
+]
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["src*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
