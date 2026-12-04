@@ -27,15 +27,26 @@ def compute_calibration_residuals(
 
 
 def compute_conformal_quantile(residuals: np.ndarray, alpha: float) -> tuple[float, float]:
-    """Compute the finite-sample split conformal quantile q and level for target 1 - alpha."""
+    """Compute the finite-sample split conformal quantile via explicit order statistic.
+
+    Computes k = ceil((n + 1) * (1 - alpha)) and returns the k-th smallest residual
+    (index k - 1). If k > n, falls back to returning math.inf (infinite interval)
+    with level k / n so finite-sample coverage still holds conservatively.
+    """
     if not 0.0 < alpha < 1.0:
         raise ValueError(f"alpha must be in (0, 1), got {alpha}")
-    n = len(residuals)
+    res_arr = np.asarray(residuals, dtype=float)
+    n = len(res_arr)
     if n == 0:
         raise ValueError("residuals cannot be empty.")
 
-    level = min(math.ceil((n + 1) * (1.0 - alpha)) / n, 1.0)
-    q = float(np.quantile(residuals, level, method="higher"))
+    k = math.ceil((n + 1) * (1.0 - alpha))
+    level = k / n
+    if k > n:
+        return math.inf, level
+
+    sorted_residuals = np.sort(res_arr)
+    q = float(sorted_residuals[k - 1])
     return q, level
 
 
@@ -90,7 +101,7 @@ def run_conformal_calibration(
         "calibration_size": len(splits.X_cal),
         "test_size": len(splits.X_test),
         "illiquid_size": len(splits.X_illiquid),
-        "quantile_method": "np.quantile(residuals, ceil((n+1)*(1-alpha))/n, method='higher')",
+        "quantile_method": "order_statistic: sorted_residuals[ceil((n+1)*(1-alpha)) - 1] (inf if k > n)",
         "quantiles": quantiles_summary,
     }
 

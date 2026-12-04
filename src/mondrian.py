@@ -42,8 +42,9 @@ def compute_rating_quantiles(
             }
             continue
 
-        raw_level = math.ceil((n_r + 1) * (1.0 - alpha)) / n_r
-        if raw_level > 1.0:
+        k = math.ceil((n_r + 1) * (1.0 - alpha))
+        raw_level = k / n_r
+        if k > n_r:
             per_rating[rating] = {
                 "n_cal": n_r,
                 "level": raw_level,
@@ -51,7 +52,7 @@ def compute_rating_quantiles(
                 "fallback": True,
             }
         else:
-            q_r = float(np.quantile(residuals[mask], raw_level, method="higher"))
+            q_r, _ = compute_conformal_quantile(residuals[mask], alpha)
             per_rating[rating] = {
                 "n_cal": n_r,
                 "level": raw_level,
