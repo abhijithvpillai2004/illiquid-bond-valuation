@@ -5,10 +5,10 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /app
 
-COPY pyproject.toml ./
+COPY requirements.lock pyproject.toml ./
 COPY src/ ./src/
 COPY tests/ ./tests/
 
-RUN pip install --no-cache-dir .
+RUN pip install --no-cache-dir -r requirements.lock
 
 CMD ["pytest", "-q"]
