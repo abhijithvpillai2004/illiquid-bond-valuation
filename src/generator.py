@@ -110,6 +110,10 @@ def generate_bond_dataset(
         coupon_rates[i] = round(coupon, 4)
         true_prices[i] = round(price_fixed_rate_bond(mat, coupon_rates[i], disc_rate), 4)
 
+    observed_prices = np.round(true_prices + rng.normal(0.0, 0.3, size=n_samples), 4)
+    illiquid_cutoff = np.quantile(issue_sizes, 0.15)
+    observed_prices[issue_sizes <= illiquid_cutoff] = np.nan
+
     df = pd.DataFrame(
         {
             "maturity": maturities,
@@ -118,6 +122,7 @@ def generate_bond_dataset(
             "sector": sampled_sectors,
             "issue_size": issue_sizes,
             "true_price": true_prices,
+            "observed_price": observed_prices,
         }
     )
 
