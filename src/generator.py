@@ -54,11 +54,18 @@ def nelson_siegel_rate(
     return float(beta0 + beta1 * factor1 + beta2 * factor2)
 
 
-def get_discount_rate(maturity: float, rating: str) -> float:
-    """Return the bond discount rate as risk-free rate plus rating credit spread."""
+def get_discount_rate(
+    maturity: float,
+    rating: str,
+    spread_multiplier: float = 1.0,
+    curve_shift: float = 0.0,
+) -> float:
+    """Return the bond discount rate as shifted risk-free rate plus scaled credit spread."""
     if rating not in RATING_SPREADS:
         raise ValueError(f"Unsupported rating '{rating}'. Expected one of {list(RATING_SPREADS)}")
-    return nelson_siegel_rate(maturity) + RATING_SPREADS[rating]
+    if spread_multiplier == 1.0 and curve_shift == 0.0:
+        return nelson_siegel_rate(maturity) + RATING_SPREADS[rating]
+    return (nelson_siegel_rate(maturity) + curve_shift) + spread_multiplier * RATING_SPREADS[rating]
 
 
 def price_fixed_rate_bond(
@@ -84,10 +91,14 @@ def generate_bond_dataset(
     n_samples: int = 2000,
     seed: int = 42,
     output_path: str | Path = "data/bonds.csv",
+    spread_multiplier: float = 1.0,
+    curve_shift: float = 0.0,
 ) -> pd.DataFrame:
     """Generate a reproducible synthetic bond dataset and save it to CSV."""
     if n_samples < 1:
         raise ValueError(f"n_samples must be >= 1, got {n_samples}")
+    if spread_multiplier < 0.0:
+        raise ValueError(f"spread_multiplier must be >= 0.0, got {spread_multiplier}")
 
     rng = np.random.default_rng(seed)
     ratings = list(RATING_SPREADS.keys())
@@ -103,11 +114,18 @@ def generate_bond_dataset(
     for i in range(n_samples):
         mat = int(maturities[i])
         rating = str(sampled_ratings[i])
-        disc_rate = get_discount_rate(mat, rating)
+        base_rate = get_discount_rate(mat, rating)
 
-        # Sample coupons near the bond's discount rate with realistic dispersion
-        coupon = float(np.clip(disc_rate + rng.normal(0.0, 0.012), 0.03, 0.14))
+        # Sample coupons near the base discount rate with realistic dispersion
+        coupon = float(np.clip(base_rate + rng.normal(0.0, 0.012), 0.03, 0.14))
         coupon_rates[i] = round(coupon, 4)
+
+        disc_rate = get_discount_rate(
+            mat,
+            rating,
+            spread_multiplier=spread_multiplier,
+            curve_shift=curve_shift,
+        )
         true_prices[i] = round(price_fixed_rate_bond(mat, coupon_rates[i], disc_rate), 4)
 
     observed_prices = np.round(true_prices + rng.normal(0.0, 0.3, size=n_samples), 4)
