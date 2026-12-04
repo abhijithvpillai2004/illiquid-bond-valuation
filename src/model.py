@@ -77,7 +77,7 @@ def split_dataset(
         X_train=train_df[FEATURE_COLUMNS].reset_index(drop=True),
         y_train=train_df[TRAIN_TARGET_COLUMN].reset_index(drop=True),
         X_cal=cal_df[FEATURE_COLUMNS].reset_index(drop=True),
-        y_cal=cal_df[TRAIN_TARGET_COLUMN].reset_index(drop=True),
+        y_cal=cal_df[EVAL_TARGET_COLUMN].reset_index(drop=True),
         X_test=test_df[FEATURE_COLUMNS].reset_index(drop=True),
         y_test=test_df[EVAL_TARGET_COLUMN].reset_index(drop=True),
         X_illiquid=df_illiquid[FEATURE_COLUMNS].reset_index(drop=True),
