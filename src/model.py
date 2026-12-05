@@ -11,7 +11,7 @@ from sklearn.ensemble import GradientBoostingRegressor
 from sklearn.metrics import mean_absolute_error, root_mean_squared_error
 from sklearn.model_selection import train_test_split
 from sklearn.pipeline import Pipeline
-from sklearn.preprocessing import OneHotEncoder
+from sklearn.preprocessing import FunctionTransformer, OneHotEncoder
 
 from src.generator import generate_bond_dataset
 
@@ -85,8 +85,23 @@ def split_dataset(
     )
 
 
+def validate_no_missing_features(X: pd.DataFrame | np.ndarray) -> pd.DataFrame | np.ndarray:
+    """Reject missing, NaN, or None feature values with an explicit ValueError."""
+    if isinstance(X, pd.DataFrame):
+        missing_cols = [col for col in X.columns if X[col].isna().any()]
+        if missing_cols:
+            raise ValueError(
+                f"Input features contain missing/NaN values in columns: {missing_cols}"
+            )
+        return X
+
+    if pd.isna(X).any():
+        raise ValueError("Input features contain missing/NaN values.")
+    return X
+
+
 def build_baseline_pipeline(seed: int = 42) -> Pipeline:
-    """Build a preprocessing + GradientBoostingRegressor pipeline using only desk-observable features."""
+    """Build a validated preprocessing + GradientBoostingRegressor pipeline."""
     preprocessor = ColumnTransformer(
         transformers=[
             ("num", "passthrough", NUMERIC_FEATURES),
@@ -103,7 +118,13 @@ def build_baseline_pipeline(seed: int = 42) -> Pipeline:
         max_depth=4,
         random_state=seed,
     )
-    return Pipeline(steps=[("preprocessor", preprocessor), ("regressor", regressor)])
+    return Pipeline(
+        steps=[
+            ("validator", FunctionTransformer(validate_no_missing_features, validate=False)),
+            ("preprocessor", preprocessor),
+            ("regressor", regressor),
+        ]
+    )
 
 
 def evaluate_predictions(y_true: pd.Series, y_pred: np.ndarray) -> dict[str, float]:

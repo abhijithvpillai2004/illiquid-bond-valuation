@@ -10,7 +10,7 @@ from sklearn.dummy import DummyRegressor
 from sklearn.linear_model import LinearRegression
 from sklearn.metrics import mean_absolute_error
 from sklearn.pipeline import Pipeline
-from sklearn.preprocessing import OneHotEncoder
+from sklearn.preprocessing import FunctionTransformer, OneHotEncoder
 
 from src.generator import generate_bond_dataset
 from src.model import (
@@ -18,6 +18,7 @@ from src.model import (
     NUMERIC_FEATURES,
     build_baseline_pipeline,
     split_dataset,
+    validate_no_missing_features,
 )
 
 MODEL_NAMES: tuple[str, ...] = (
@@ -39,7 +40,13 @@ def build_linear_pipeline() -> Pipeline:
             ),
         ]
     )
-    return Pipeline(steps=[("preprocessor", preprocessor), ("regressor", LinearRegression())])
+    return Pipeline(
+        steps=[
+            ("validator", FunctionTransformer(validate_no_missing_features, validate=False)),
+            ("preprocessor", preprocessor),
+            ("regressor", LinearRegression()),
+        ]
+    )
 
 
 def evaluate_seed_baselines(seed: int, n_samples: int = 2000) -> dict[str, float]:

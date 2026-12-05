@@ -13,7 +13,7 @@ from sklearn.ensemble import GradientBoostingRegressor
 from sklearn.metrics import mean_absolute_error
 from sklearn.model_selection import train_test_split
 from sklearn.pipeline import Pipeline
-from sklearn.preprocessing import OneHotEncoder
+from sklearn.preprocessing import FunctionTransformer, OneHotEncoder
 
 from src.conformal import (
     compute_calibration_residuals,
@@ -30,6 +30,7 @@ from src.model import (
     TRAIN_TARGET_COLUMN,
     build_baseline_pipeline,
     split_dataset,
+    validate_no_missing_features,
 )
 from src.mondrian import compute_rating_quantiles, predict_mondrian_intervals
 
@@ -195,7 +196,13 @@ def build_market_aware_pipeline(seed: int = 42) -> Pipeline:
         max_depth=4,
         random_state=seed,
     )
-    return Pipeline(steps=[("preprocessor", preprocessor), ("regressor", regressor)])
+    return Pipeline(
+        steps=[
+            ("validator", FunctionTransformer(validate_no_missing_features, validate=False)),
+            ("preprocessor", preprocessor),
+            ("regressor", regressor),
+        ]
+    )
 
 
 def _score_model_on_regime(
