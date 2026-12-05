@@ -27,14 +27,16 @@ make run
 make test
 ```
 
-## Docker *(Not Yet Verified)*
+## Docker
 
-Container execution has not yet been verified until the container test is run:
+Build and run the full pipeline in a clean Python 3.11 container:
 
 ```bash
 docker build -t illiquid-bond-valuation .
 docker run --rm illiquid-bond-valuation
 ```
+
+Verified on Docker 29.10.1 (Windows, Docker Desktop): build about 83 s, run about 45 s. Build time depends on network speed.
 
 ## Repository Layout
 
