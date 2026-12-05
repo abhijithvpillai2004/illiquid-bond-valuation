@@ -11,4 +11,4 @@ COPY tests/ ./tests/
 
 RUN pip install --no-cache-dir -r requirements.lock
 
-CMD ["pytest", "-q"]
+CMD ["python", "-m", "src.run_all"]
